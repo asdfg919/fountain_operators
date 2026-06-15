@@ -26,7 +26,7 @@ include = [
 default = ["tooling"]
 ## Trace/replay/testing helpers (replay, operator_testing, scheme_operator_testing, trace_format).
 tooling = []
-## AVX2 (x86_64) / NEON (aarch64) GF(256) kernels with portable fallback.
+## AVX2 (x86_64) / NEON (aarch64) GF(256) kernels and [`SimdDataOperator`]. Off by default; enable with `--features simd`.
 simd = ["dep:cpufeatures"]
 
 [dependencies]

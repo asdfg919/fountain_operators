@@ -2,6 +2,8 @@
 
 High-performance [`DataOperator`](https://docs.rs/fountain_engine/latest/fountain_engine/traits/trait.DataOperator.html) implementations for the Fountain Engine.
 
+**Default build:** portable scalar kernels only (`SlabDataOperator` + `default_kernel()`). SIMD (AVX2 / NEON) and `SimdDataOperator` require `--features simd`.
+
 ## Status
 
 | Phase | Component | Status |
@@ -61,7 +63,8 @@ Traces live in `bench_data/traces/`. Layer 1 replays **encoder** ops (precoding 
 
 ## Features
 
-- `simd` — `select_kernel()`: **AVX2** on x86_64 (Haswell+), **NEON** on aarch64/arm; portable fallback otherwise
+- *(default)* — portable `gf_kernels`, `SlabDataOperator`, tooling helpers; **no SIMD**
+- `simd` — `select_kernel()`: **AVX2** on x86_64 (Haswell+), **NEON** on aarch64/arm; enables `SimdDataOperator`
 - `bench` — Criterion targets `operator_replay`, `e2e_encode_decode`, `kernel_micro`
 - `compare-refs` — optional throughput vs `ref/raptorq` in `kernel_micro` (requires `ref/raptorq` checkout)
 - `raptor_q` — `capture_traces` example also writes a RaptorQ trace

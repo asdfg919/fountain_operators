@@ -5,7 +5,9 @@
 
 mod common;
 
-use common::{make_simd_operator, make_slab_operator, make_vec_operator};
+use common::{make_slab_operator, make_vec_operator};
+#[cfg(feature = "simd")]
+use common::make_simd_operator;
 use fountain_engine::traits::CodeScheme;
 use fountain_operators::scheme_operator_testing::{
     assert_roundtrip_matches_reference, fountain_coded_ids, lt_coded_ids, make_test_messages,
@@ -40,6 +42,7 @@ fn random_lt_vec() {
     assert!(result.success(), "{result:?}");
 }
 
+#[cfg(feature = "simd")]
 fn assert_simd_matches_vec<C: CodeScheme + Clone>(
     scheme: C,
     k: usize,
@@ -56,6 +59,7 @@ fn assert_simd_matches_vec<C: CodeScheme + Clone>(
     );
 }
 
+#[cfg(feature = "simd")]
 #[test]
 fn random_lt_simd_vs_vec() {
     let k = 15;

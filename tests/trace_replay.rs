@@ -2,7 +2,9 @@
 
 mod common;
 
-use common::{make_simd_operator, make_slab_operator, make_vec_operator};
+use common::{make_slab_operator, make_vec_operator};
+#[cfg(feature = "simd")]
+use common::make_simd_operator;
 use fountain_operators::{replay_operations, CapturedTrace};
 
 fn trace_path(name: &str) -> std::path::PathBuf {
@@ -127,6 +129,7 @@ fn assert_operator_bytes_match(
     }
 }
 
+#[cfg(feature = "simd")]
 #[test]
 fn replay_random_lt_encoder_trace_simd_matches_slab() {
     let trace = CapturedTrace::load_json(trace_path("random_lt_k15_t64")).expect("load trace");

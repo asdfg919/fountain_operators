@@ -5,7 +5,9 @@
 
 mod common;
 
-use common::{make_simd_operator, make_slab_operator, make_vec_operator};
+use common::{make_slab_operator, make_vec_operator};
+#[cfg(feature = "simd")]
+use common::make_simd_operator;
 use fountain_engine::traits::CodeScheme;
 use fountain_engine::types::GF2_FIELD_POLY;
 use fountain_operators::scheme_operator_testing::{
@@ -31,6 +33,7 @@ fn random_lt_delayed_slab() {
     assert!(result.success(), "{result:?}");
 }
 
+#[cfg(feature = "simd")]
 #[test]
 fn random_lt_delayed_simd() {
     let k = 15;

@@ -11,8 +11,10 @@ use std::time::Instant;
 use fountain_operators::{
     bench_report::{median_ms, throughput_mib_s, BenchRecord},
     lt_coded_ids, make_test_messages, replay_operations, roundtrip_on_the_fly, CapturedTrace,
-    SlabDataOperator, SimdDataOperator,
+    SlabDataOperator,
 };
+#[cfg(feature = "simd")]
+use fountain_operators::SimdDataOperator;
 use fountain_scheme::validation::pseudo_rand::XorShift64;
 use fountain_scheme::RandomLTCode;
 use fountain_utility::VecDataOperater;
@@ -28,8 +30,20 @@ fn slab_factory(symbol_size: usize) -> Box<dyn fountain_engine::traits::DataOper
     Box::new(SlabDataOperator::new(symbol_size))
 }
 
+#[cfg(feature = "simd")]
 fn simd_factory(symbol_size: usize) -> Box<dyn fountain_engine::traits::DataOperator> {
     Box::new(SimdDataOperator::new(symbol_size))
+}
+
+fn replay_operator_factories(
+) -> Vec<(&'static str, fn(usize) -> Box<dyn fountain_engine::traits::DataOperator>)> {
+    let mut factories = vec![
+        ("VecDataOperater", vec_factory as fn(usize) -> _),
+        ("SlabDataOperator", slab_factory),
+    ];
+    #[cfg(feature = "simd")]
+    factories.push(("SimdDataOperator", simd_factory));
+    factories
 }
 
 fn replay_ms(
@@ -94,11 +108,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     writeln!(out, "{}", record.to_jsonl_line()?)?;
 
-    for (name, factory) in [
-        ("VecDataOperater", vec_factory as fn(usize) -> _),
-        ("SlabDataOperator", slab_factory),
-        ("SimdDataOperator", simd_factory),
-    ] {
+    for (name, factory) in replay_operator_factories() {
         let mut samples = Vec::with_capacity(SAMPLES + WARMUP);
         for _ in 0..(SAMPLES + WARMUP) {
             samples.push(replay_ms(factory, &trace));

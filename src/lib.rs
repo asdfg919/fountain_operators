@@ -14,6 +14,7 @@
 pub mod gf_kernels;
 pub mod slab_data_operator;
 pub mod slab_storage;
+#[cfg(feature = "simd")]
 pub mod simd_data_operator;
 #[cfg(feature = "tooling")]
 pub mod bench_report;
@@ -40,6 +41,7 @@ pub use gf_kernels::Avx2Kernel;
     any(target_arch = "aarch64", target_arch = "arm")
 ))]
 pub use gf_kernels::NeonKernel;
+#[cfg(feature = "simd")]
 pub use simd_data_operator::SimdDataOperator;
 pub use slab_data_operator::SlabDataOperator;
 pub use slab_storage::SlabStorage;

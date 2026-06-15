@@ -332,6 +332,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "simd")]
     #[test]
     fn simd_vs_vec_gf256() {
         let len = 64;
@@ -340,6 +341,7 @@ mod tests {
         differential_test_random_ops(&mut simd, &mut vec, len, 6, 200, 43, 0x11D);
     }
 
+    #[cfg(feature = "simd")]
     #[test]
     fn simd_vs_slab_gf256() {
         let len = 128;
@@ -348,6 +350,7 @@ mod tests {
         differential_test_random_ops(&mut simd, &mut slab, len, 6, 200, 44, 0x11D);
     }
 
+    #[cfg(feature = "simd")]
     #[test]
     fn simd_vs_vec_gf2() {
         let len = 16;
