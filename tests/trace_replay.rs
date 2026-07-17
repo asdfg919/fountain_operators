@@ -47,6 +47,9 @@ fn encoder_data_ids(trace: &CapturedTrace) -> Vec<usize> {
             fountain_engine::types::Operation::EnsureZero { list_id } => {
                 ids.extend(list_id);
             }
+            fountain_engine::types::Operation::EnsureZeroOne { id } => {
+                ids.insert(*id);
+            }
             fountain_engine::types::Operation::MultiplyAlpha { id }
             | fountain_engine::types::Operation::MultiplyScalar { id, .. }
             | fountain_engine::types::Operation::Remove { id } => {

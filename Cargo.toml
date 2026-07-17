@@ -1,6 +1,6 @@
 [package]
 name = "fountain_operators"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2024"
 authors = ["Shenghao Yang"]
 license = "MIT"
@@ -30,15 +30,15 @@ tooling = []
 simd = ["dep:cpufeatures"]
 
 [dependencies]
-fountain_engine = "1.3.1"
+fountain_engine = "2.0.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 rand = "0.8.5"
 cpufeatures = { version = "0.2", optional = true }
 
 [dev-dependencies]
-fountain_utility = "1.3.0"
-fountain_scheme = "1.3.0"
+fountain_utility = "2.0.0"
+fountain_scheme = "2.0.0"
 
 [lints.clippy]
 collapsible_if = "allow"

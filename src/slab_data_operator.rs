@@ -5,9 +5,9 @@
 
 use fountain_engine::algebra::finite_field::GF256;
 use fountain_engine::traits::DataOperator;
-use fountain_engine::types::{Operation, GF2_FIELD_POLY};
+use fountain_engine::types::{GF2_FIELD_POLY, Operation};
 
-use crate::gf_kernels::{default_kernel, GfBlockKernel};
+use crate::gf_kernels::{GfBlockKernel, default_kernel};
 use crate::slab_storage::SlabStorage;
 
 /// Slab-backed operator: one contiguous buffer, `data_id → slot` map.
@@ -90,11 +90,8 @@ impl SlabDataOperator {
                     .gf256
                     .as_ref()
                     .expect("GF(256) is not set on SlabDataOperator");
-                self.kernel.mul_scalar_inplace(
-                    gf,
-                    self.storage.slot_slice_mut(slot),
-                    scalar,
-                );
+                self.kernel
+                    .mul_scalar_inplace(gf, self.storage.slot_slice_mut(slot), scalar);
             }
         }
     }
@@ -133,8 +130,7 @@ impl SlabDataOperator {
                         let (dst, src) = self.storage.get_pair_mut(target_slot, s0_slot);
                         self.kernel.xor_inplace(dst, src);
                     } else {
-                        self.storage
-                            .xor_two_slots(target_slot, s0_slot, s1_slot);
+                        self.storage.xor_two_slots(target_slot, s0_slot, s1_slot);
                     }
                 }
             }
@@ -251,6 +247,7 @@ impl DataOperator for SlabDataOperator {
     fn execute(&mut self, operation: &Operation) {
         match operation {
             Operation::EnsureZero { list_id } => self.ensure_zero(list_id),
+            Operation::EnsureZeroOne { id } => self.storage.ensure_zero_by_id(*id),
             Operation::MultiplyAlpha { id } => self.multiply_alpha(*id),
             Operation::MultiplyScalar { scalar, id } => self.multiply_scalar(*scalar, *id),
             Operation::AddOneToVector { src_id, target_id } => {

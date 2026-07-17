@@ -177,11 +177,7 @@ impl SlabStorage {
             return;
         }
         let len = self.vector_len;
-        let (d_start, a_start, b_start) = (
-            dest_slot * len,
-            a_slot * len,
-            b_slot * len,
-        );
+        let (d_start, a_start, b_start) = (dest_slot * len, a_slot * len, b_slot * len);
         unsafe {
             let ptr = self.data.as_mut_ptr();
             let dst = std::slice::from_raw_parts_mut(ptr.add(d_start), len);
@@ -211,7 +207,10 @@ impl SlabStorage {
         c_slot: usize,
     ) {
         let slots = [dest_slot, a_slot, b_slot, c_slot];
-        if slots.iter().any(|&s| slots.iter().filter(|&&t| t == s).count() > 1) {
+        if slots
+            .iter()
+            .any(|&s| slots.iter().filter(|&&t| t == s).count() > 1)
+        {
             // Overlap or duplicate: fall back to sequential XOR.
             if dest_slot != a_slot {
                 self.xor_slots(dest_slot, a_slot);
@@ -225,12 +224,8 @@ impl SlabStorage {
             return;
         }
         let len = self.vector_len;
-        let (d_start, a_start, b_start, c_start) = (
-            dest_slot * len,
-            a_slot * len,
-            b_slot * len,
-            c_slot * len,
-        );
+        let (d_start, a_start, b_start, c_start) =
+            (dest_slot * len, a_slot * len, b_slot * len, c_slot * len);
         unsafe {
             let ptr = self.data.as_mut_ptr();
             let dst = std::slice::from_raw_parts_mut(ptr.add(d_start), len);

@@ -138,8 +138,12 @@ pub fn roundtrip_delayed_replay<C: CodeScheme + Clone>(
         reference_factory,
     );
 
-    let coded_payloads =
-        capture_coded_vectors_on_the_fly(scheme.clone(), message_vectors, coded_ids, reference_factory);
+    let coded_payloads = capture_coded_vectors_on_the_fly(
+        scheme.clone(),
+        message_vectors,
+        coded_ids,
+        reference_factory,
+    );
 
     let mut delayed_encoder = Encoder::new(&scheme.clone());
     let precoding_ops = delayed_encoder.manager.move_new_operations();
@@ -168,7 +172,7 @@ pub fn roundtrip_delayed_replay<C: CodeScheme + Clone>(
         "delayed encoder replay",
     );
 
-  // Decode with a fresh operator, feeding payloads from the replayed encoder state.
+    // Decode with a fresh operator, feeding payloads from the replayed encoder state.
     let mut decoder = Decoder::new_with_operator(&scheme, make_operator(symbol_size));
     let mut decoded = false;
     for &coded_id in coded_ids {
@@ -192,7 +196,10 @@ pub fn roundtrip_delayed_replay<C: CodeScheme + Clone>(
         reference.num_mismatches, num_mismatches,
         "delayed replay mismatch count differs from on-the-fly reference"
     );
-    assert_eq!(reference.decoded, decoded, "delayed decode status differs from reference");
+    assert_eq!(
+        reference.decoded, decoded,
+        "delayed decode status differs from reference"
+    );
 
     RoundtripResult {
         num_mismatches,

@@ -31,15 +31,9 @@ pub use gf_kernels::{
     available_kernel_kinds, default_kernel, select_kernel, selected_kernel_kind, GfBlockKernel,
     KernelKind, PortableKernel,
 };
-#[cfg(all(
-    feature = "simd",
-    any(target_arch = "x86", target_arch = "x86_64")
-))]
+#[cfg(all(feature = "simd", any(target_arch = "x86", target_arch = "x86_64")))]
 pub use gf_kernels::Avx2Kernel;
-#[cfg(all(
-    feature = "simd",
-    any(target_arch = "aarch64", target_arch = "arm")
-))]
+#[cfg(all(feature = "simd", any(target_arch = "aarch64", target_arch = "arm")))]
 pub use gf_kernels::NeonKernel;
 #[cfg(feature = "simd")]
 pub use simd_data_operator::SimdDataOperator;
@@ -56,9 +50,8 @@ pub use operator_testing::{
 pub use replay::replay_operations;
 #[cfg(feature = "tooling")]
 pub use scheme_operator_testing::{
-    assert_roundtrip_matches_reference, fountain_coded_ids, lt_coded_ids,
-    make_test_messages, roundtrip_delayed_replay, roundtrip_on_the_fly, OperatorFactory,
-    RoundtripResult,
+    assert_roundtrip_matches_reference, fountain_coded_ids, lt_coded_ids, make_test_messages,
+    roundtrip_delayed_replay, roundtrip_on_the_fly, OperatorFactory, RoundtripResult,
 };
 #[cfg(feature = "tooling")]
 pub use trace_format::{CapturedTrace, OperationJson, TraceError};

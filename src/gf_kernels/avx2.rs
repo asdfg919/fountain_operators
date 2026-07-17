@@ -37,10 +37,10 @@ mod x86 {
 
     #[target_feature(enable = "avx2")]
     pub unsafe fn xor_avx2(dst: &mut [u8], src: &[u8]) {
-        #[cfg(target_arch = "x86_64")]
-        use std::arch::x86_64::*;
         #[cfg(target_arch = "x86")]
         use std::arch::x86::*;
+        #[cfg(target_arch = "x86_64")]
+        use std::arch::x86_64::*;
 
         debug_assert_eq!(dst.len(), src.len());
         let len = dst.len();
@@ -67,10 +67,10 @@ mod x86 {
         gf: &GF256,
         scalar: u8,
     ) {
-        #[cfg(target_arch = "x86_64")]
-        use std::arch::x86_64::*;
         #[cfg(target_arch = "x86")]
         use std::arch::x86::*;
+        #[cfg(target_arch = "x86_64")]
+        use std::arch::x86_64::*;
 
         let low_mask = _mm256_set1_epi8(0x0F);
         let hi_mask = _mm256_set1_epi8(0xF0u8 as i8);
@@ -107,10 +107,10 @@ mod x86 {
         gf: &GF256,
         scalar: u8,
     ) {
-        #[cfg(target_arch = "x86_64")]
-        use std::arch::x86_64::*;
         #[cfg(target_arch = "x86")]
         use std::arch::x86::*;
+        #[cfg(target_arch = "x86_64")]
+        use std::arch::x86_64::*;
 
         debug_assert_eq!(dst.len(), src.len());
         let low_mask = _mm256_set1_epi8(0x0F);
@@ -177,7 +177,13 @@ impl GfBlockKernel for Avx2Kernel {
                         return;
                     }
                 }
-                portable::PORTABLE_KERNEL.mul_add_inplace(&portable::PORTABLE_KERNEL, gf, dst, src, scalar);
+                portable::PORTABLE_KERNEL.mul_add_inplace(
+                    &portable::PORTABLE_KERNEL,
+                    gf,
+                    dst,
+                    src,
+                    scalar,
+                );
             }
         }
     }
@@ -197,7 +203,12 @@ impl GfBlockKernel for Avx2Kernel {
                         return;
                     }
                 }
-                portable::PORTABLE_KERNEL.mul_scalar_inplace(&portable::PORTABLE_KERNEL, gf, dst, scalar);
+                portable::PORTABLE_KERNEL.mul_scalar_inplace(
+                    &portable::PORTABLE_KERNEL,
+                    gf,
+                    dst,
+                    scalar,
+                );
             }
         }
     }
@@ -210,7 +221,7 @@ impl GfBlockKernel for Avx2Kernel {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::gf_kernels::{default_kernel, GfBlockKernel};
+    use crate::gf_kernels::{GfBlockKernel, default_kernel};
 
     #[test]
     fn avx2_matches_portable_gf256() {

@@ -3,8 +3,8 @@
 
 //! NEON GF(256) kernels using per-call nibble LUTs from session [`GF256`] tables.
 
-use super::portable;
 use super::GfBlockKernel;
+use super::portable;
 use fountain_engine::algebra::finite_field::GF256;
 
 /// NEON-backed kernel; selected at operator construction when `feature = "simd"` and CPU supports NEON.
@@ -165,13 +165,7 @@ impl GfBlockKernel for NeonKernel {
                         return;
                     }
                 }
-                GfBlockKernel::mul_add_inplace(
-                    &portable::PORTABLE_KERNEL,
-                    gf,
-                    dst,
-                    src,
-                    scalar,
-                );
+                GfBlockKernel::mul_add_inplace(&portable::PORTABLE_KERNEL, gf, dst, src, scalar);
             }
         }
     }
@@ -191,12 +185,7 @@ impl GfBlockKernel for NeonKernel {
                         return;
                     }
                 }
-                GfBlockKernel::mul_scalar_inplace(
-                    &portable::PORTABLE_KERNEL,
-                    gf,
-                    dst,
-                    scalar,
-                );
+                GfBlockKernel::mul_scalar_inplace(&portable::PORTABLE_KERNEL, gf, dst, scalar);
             }
         }
     }
@@ -209,7 +198,7 @@ impl GfBlockKernel for NeonKernel {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::gf_kernels::{default_kernel, GfBlockKernel};
+    use crate::gf_kernels::{GfBlockKernel, default_kernel};
 
     #[test]
     fn neon_matches_portable_gf256() {

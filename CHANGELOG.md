@@ -2,6 +2,22 @@
 
 All notable changes to the [`fountain_operators`](https://github.com/shhyang/fountain_operators) library are documented here.
 
+## [2.0.0] - 2026-07-17
+
+### Changed
+
+- **`fountain_engine` dependency** bumped to **2.0.0** (SystemSolver-based engine).
+- **Dev-dependencies** `fountain_utility` / `fountain_scheme` bumped to **2.0.0**.
+
+### Added
+
+- **`Operation::EnsureZeroOne` support** in `SlabDataOperator`, operator testing live-set tracking, JSON trace mapping (serialized as `EnsureZero` with a single id), and trace replay id collection.
+
+### Notes
+
+- Distributed via [GitHub](https://github.com/shhyang/fountain_operators) only (not crates.io). This major tracks the engine / utility / scheme 2.x cutover.
+- Monorepo-only GF(256) shuffle-LUT kernel work is not part of this release.
+
 ## [1.0.0] - 2026-06-10
 
 ### Added

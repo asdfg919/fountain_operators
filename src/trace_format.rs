@@ -59,6 +59,7 @@ impl From<&Operation> for OperationJson {
             Operation::EnsureZero { list_id } => OperationJson::EnsureZero {
                 list_id: list_id.clone(),
             },
+            Operation::EnsureZeroOne { id } => OperationJson::EnsureZero { list_id: vec![*id] },
             Operation::MultiplyAlpha { id } => OperationJson::MultiplyAlpha { id: *id },
             Operation::MultiplyScalar { scalar, id } => OperationJson::MultiplyScalar {
                 scalar: *scalar,
@@ -120,7 +121,9 @@ impl From<OperationJson> for Operation {
         match json {
             OperationJson::EnsureZero { list_id } => Operation::EnsureZero { list_id },
             OperationJson::MultiplyAlpha { id } => Operation::MultiplyAlpha { id },
-            OperationJson::MultiplyScalar { scalar, id } => Operation::MultiplyScalar { scalar, id },
+            OperationJson::MultiplyScalar { scalar, id } => {
+                Operation::MultiplyScalar { scalar, id }
+            }
             OperationJson::AddToVector { list_id, target_id } => {
                 Operation::AddToVector { list_id, target_id }
             }

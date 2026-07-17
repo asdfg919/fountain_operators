@@ -6,7 +6,7 @@
 use std::collections::{HashMap, HashSet};
 
 use fountain_engine::traits::DataOperator;
-use fountain_engine::types::{Operation, GF2_FIELD_POLY};
+use fountain_engine::types::{GF2_FIELD_POLY, Operation};
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
 
@@ -50,7 +50,8 @@ pub fn assert_operators_equivalent(
     let snap_left = OperatorSnapshot::capture(left, &tracked);
     let snap_right = OperatorSnapshot::capture(right, &tracked);
     assert_eq!(
-        snap_left, snap_right,
+        snap_left,
+        snap_right,
         "operator states diverged after {} operations",
         ops.len()
     );
@@ -225,8 +226,10 @@ fn apply_op_to_live_set(live: &mut HashSet<usize>, op: &Operation) {
         Operation::EnsureZero { list_id } => {
             live.extend(list_id.iter().copied());
         }
-        Operation::MultiplyAlpha { id }
-        | Operation::MultiplyScalar { id, .. } => {
+        Operation::EnsureZeroOne { id } => {
+            live.insert(*id);
+        }
+        Operation::MultiplyAlpha { id } | Operation::MultiplyScalar { id, .. } => {
             live.insert(*id);
         }
         Operation::AddOneToVector { src_id, target_id } => {
@@ -258,9 +261,7 @@ fn apply_op_to_live_set(live: &mut HashSet<usize>, op: &Operation) {
             live.extend(target_ids.iter().copied());
         }
         Operation::MulAdd {
-            src_id,
-            target_id,
-            ..
+            src_id, target_id, ..
         } => {
             live.insert(*src_id);
             live.insert(*target_id);

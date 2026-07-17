@@ -16,7 +16,17 @@ High-performance [`DataOperator`](https://docs.rs/fountain_engine/latest/fountai
 | 4 | Traces, Criterion benches, JSONL report | **Done** |
 | 5 | Agent skill, doc polish | **Done** |
 
-See [docs/plans/data_operators_dev.md](../docs/plans/data_operators_dev.md) (milestones) and [docs/doc-operators.org](../docs/doc-operators.org) (user guide).
+See the [GitHub repository](https://github.com/shhyang/fountain_operators) for development notes and local benches.
+
+## Dependency
+
+Requires **`fountain_engine` 2.0** (Git distribution only):
+
+```toml
+[dependencies]
+fountain_engine = "2.0.0"
+fountain_operators = { git = "https://github.com/shhyang/fountain_operators", features = ["simd"] }
+```
 
 ## Usage
 
@@ -108,7 +118,7 @@ cargo run --example raptor_10_performance --release
 
 Each example builds operator factories for `VecDataOperater`, `SlabDataOperator`, and `SimdDataOperator`, then prints a comparison table via `print_real_symbol_benchmark_table`. See the example sources for `OperatorFactory` wiring and `RealSymbolBenchConfig` setup.
 
-**Note:** These crates depend on `fountain_engine` **1.3.1+**, `fountain_utility` **1.3.0+**, and the matching scheme crate on Crates.io. The operators crate remains **experimental**; API may change.
+**Note:** These crates depend on `fountain_engine` **2.0+**, `fountain_utility` **2.0+**, and the matching scheme crate on Crates.io. The operators crate remains **experimental**; API may change.
 
 ## License
 

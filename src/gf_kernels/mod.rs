@@ -6,30 +6,18 @@
 mod dispatch;
 mod portable;
 
-#[cfg(all(
-    feature = "simd",
-    any(target_arch = "x86", target_arch = "x86_64")
-))]
+#[cfg(all(feature = "simd", any(target_arch = "x86", target_arch = "x86_64")))]
 mod avx2;
 
-#[cfg(all(
-    feature = "simd",
-    any(target_arch = "aarch64", target_arch = "arm")
-))]
+#[cfg(all(feature = "simd", any(target_arch = "aarch64", target_arch = "arm")))]
 mod neon;
 
 pub use portable::PortableKernel;
 
-#[cfg(all(
-    feature = "simd",
-    any(target_arch = "x86", target_arch = "x86_64")
-))]
+#[cfg(all(feature = "simd", any(target_arch = "x86", target_arch = "x86_64")))]
 pub use avx2::Avx2Kernel;
 
-#[cfg(all(
-    feature = "simd",
-    any(target_arch = "aarch64", target_arch = "arm")
-))]
+#[cfg(all(feature = "simd", any(target_arch = "aarch64", target_arch = "arm")))]
 pub use neon::NeonKernel;
 
 use fountain_engine::algebra::finite_field::GF256;
@@ -72,19 +60,13 @@ pub fn default_kernel() -> &'static PortableKernel {
 /// Best kernel for this process: AVX2 or NEON when `feature = "simd"` and CPU supports it, else portable.
 #[must_use]
 pub fn select_kernel() -> &'static dyn GfBlockKernel {
-    #[cfg(all(
-        feature = "simd",
-        any(target_arch = "x86", target_arch = "x86_64")
-    ))]
+    #[cfg(all(feature = "simd", any(target_arch = "x86", target_arch = "x86_64")))]
     {
         if dispatch::avx2_available() {
             return &avx2::AVX2_KERNEL;
         }
     }
-    #[cfg(all(
-        feature = "simd",
-        any(target_arch = "aarch64", target_arch = "arm")
-    ))]
+    #[cfg(all(feature = "simd", any(target_arch = "aarch64", target_arch = "arm")))]
     {
         if dispatch::neon_available() {
             return &neon::NEON_KERNEL;
@@ -96,19 +78,13 @@ pub fn select_kernel() -> &'static dyn GfBlockKernel {
 /// Reports which kernel will be selected in the current process.
 #[must_use]
 pub fn selected_kernel_kind() -> KernelKind {
-    #[cfg(all(
-        feature = "simd",
-        any(target_arch = "x86", target_arch = "x86_64")
-    ))]
+    #[cfg(all(feature = "simd", any(target_arch = "x86", target_arch = "x86_64")))]
     {
         if dispatch::avx2_available() {
             return KernelKind::Avx2;
         }
     }
-    #[cfg(all(
-        feature = "simd",
-        any(target_arch = "aarch64", target_arch = "arm")
-    ))]
+    #[cfg(all(feature = "simd", any(target_arch = "aarch64", target_arch = "arm")))]
     {
         if dispatch::neon_available() {
             return KernelKind::Neon;
@@ -199,10 +175,7 @@ mod tests {
         portable.mul_scalar_inplace(&gf, &mut via_portable, scalar);
         assert_eq!(via_selected, via_portable);
 
-        #[cfg(all(
-            feature = "simd",
-            any(target_arch = "x86", target_arch = "x86_64")
-        ))]
+        #[cfg(all(feature = "simd", any(target_arch = "x86", target_arch = "x86_64")))]
         if dispatch::avx2_available() {
             let avx2 = &avx2::AVX2_KERNEL;
             let mut via_avx2 = src.clone();
@@ -210,10 +183,7 @@ mod tests {
             assert_eq!(via_avx2, via_portable);
         }
 
-        #[cfg(all(
-            feature = "simd",
-            any(target_arch = "aarch64", target_arch = "arm")
-        ))]
+        #[cfg(all(feature = "simd", any(target_arch = "aarch64", target_arch = "arm")))]
         if dispatch::neon_available() {
             let neon = &neon::NEON_KERNEL;
             let mut via_neon = src.clone();

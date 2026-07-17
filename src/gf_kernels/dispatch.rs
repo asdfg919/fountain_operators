@@ -7,18 +7,12 @@
 #[must_use]
 #[allow(dead_code)]
 pub fn avx2_available() -> bool {
-    #[cfg(all(
-        feature = "simd",
-        any(target_arch = "x86", target_arch = "x86_64")
-    ))]
+    #[cfg(all(feature = "simd", any(target_arch = "x86", target_arch = "x86_64")))]
     {
         cpufeatures::new!(has_avx2, "avx2");
         return has_avx2::get();
     }
-    #[cfg(not(all(
-        feature = "simd",
-        any(target_arch = "x86", target_arch = "x86_64")
-    )))]
+    #[cfg(not(all(feature = "simd", any(target_arch = "x86", target_arch = "x86_64"))))]
     {
         false
     }
@@ -28,18 +22,12 @@ pub fn avx2_available() -> bool {
 #[must_use]
 #[allow(dead_code)]
 pub fn neon_available() -> bool {
-    #[cfg(all(
-        feature = "simd",
-        any(target_arch = "aarch64", target_arch = "arm")
-    ))]
+    #[cfg(all(feature = "simd", any(target_arch = "aarch64", target_arch = "arm")))]
     {
         cpufeatures::new!(has_neon, "neon");
         has_neon::get()
     }
-    #[cfg(not(all(
-        feature = "simd",
-        any(target_arch = "aarch64", target_arch = "arm")
-    )))]
+    #[cfg(not(all(feature = "simd", any(target_arch = "aarch64", target_arch = "arm"))))]
     {
         false
     }

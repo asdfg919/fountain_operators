@@ -19,7 +19,11 @@ pub struct SimdDataOperator(SlabDataOperator);
 impl SimdDataOperator {
     #[must_use]
     pub fn new(vector_len: usize) -> Self {
-        Self(SlabDataOperator::with_kernel(vector_len, None, select_kernel()))
+        Self(SlabDataOperator::with_kernel(
+            vector_len,
+            None,
+            select_kernel(),
+        ))
     }
 
     #[must_use]
