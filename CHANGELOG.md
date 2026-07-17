@@ -2,7 +2,7 @@
 
 All notable changes to the [`fountain_operators`](https://github.com/shhyang/fountain_operators) library are documented here.
 
-## [2.0.0] - 2026-07-17
+## [1.1.0] - 2026-07-17
 
 ### Changed
 
