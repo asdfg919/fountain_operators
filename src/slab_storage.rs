@@ -152,6 +152,7 @@ impl SlabStorage {
     }
 
     /// `dest[i] ^= src[i]`; panics if `dest_slot == src_slot`.
+    /// #[cfg(any())]
     pub fn xor_slots(&mut self, dest_slot: usize, src_slot: usize) {
         if dest_slot == src_slot {
             return;
@@ -163,6 +164,7 @@ impl SlabStorage {
     }
 
     /// `dest ^= a ^ b` in one pass (distinct slots).
+    #[cfg(any())]
     pub fn xor_two_slots(&mut self, dest_slot: usize, a_slot: usize, b_slot: usize) {
         if dest_slot == a_slot {
             self.xor_slots(dest_slot, b_slot);
@@ -173,7 +175,7 @@ impl SlabStorage {
             return;
         }
         if a_slot == b_slot {
-            self.xor_slots(dest_slot, a_slot);
+            //self.xor_slots(dest_slot, a_slot); 这句很可能应该删掉
             return;
         }
         let len = self.vector_len;
@@ -199,6 +201,7 @@ impl SlabStorage {
     }
 
     /// `dest ^= a ^ b ^ c` in one pass (distinct slots).
+    #[cfg(any())]
     pub fn xor_three_slots(
         &mut self,
         dest_slot: usize,
@@ -264,6 +267,59 @@ impl SlabStorage {
             let dest_slice = std::slice::from_raw_parts_mut(ptr.add(dest_start), len);
             let src_slice = std::slice::from_raw_parts(ptr.add(src_start), len);
             (dest_slice, src_slice)
+        }
+    }
+
+    //增加3个和4个的制作
+    pub fn get_triple_mut(&mut self, dest_slot: usize, a_slot: usize, b_slot: usize) -> (&mut [u8], &[u8], &[u8]) {
+        assert_ne!(dest_slot, a_slot, "dest and a slots must differ");
+        assert_ne!(dest_slot, b_slot, "dest and b slots must differ");
+        // assert_ne!(a_slot, b_slot, "a and b slots must differ");
+        assert!(dest_slot < self.num_slots, "dest slot out of range");
+        assert!(a_slot < self.num_slots, "a slot out of range");
+        assert!(b_slot < self.num_slots, "b slot out of range");
+
+        let len = self.vector_len;
+        let dest_start = dest_slot * len;
+        let a_start = a_slot * len;
+        let b_start = b_slot * len;
+
+        // SAFETY: disjoint symbol ranges within one `Vec<u8>`.
+        unsafe {
+            let ptr = self.data.as_mut_ptr();
+            let dest_slice = std::slice::from_raw_parts_mut(ptr.add(dest_start), len);
+            let a_slice = std::slice::from_raw_parts(ptr.add(a_start), len);
+            let b_slice = std::slice::from_raw_parts(ptr.add(b_start), len);
+            (dest_slice, a_slice, b_slice)
+        }
+    }
+
+    pub fn get_quad_mut(&mut self, dest_slot: usize, a_slot: usize, b_slot: usize, c_slot: usize) -> (&mut [u8], &[u8], &[u8], &[u8]) {
+        assert_ne!(dest_slot, a_slot, "dest and a slots must differ");
+        assert_ne!(dest_slot, b_slot, "dest and b slots must differ");
+        assert_ne!(dest_slot, c_slot, "dest and c slots must differ");
+        // assert_ne!(a_slot, b_slot, "a and b slots must differ");
+        // assert_ne!(a_slot, c_slot, "a and c slots must differ");
+        // assert_ne!(b_slot, c_slot, "b and c slots must differ");
+        assert!(dest_slot < self.num_slots, "dest slot out of range");
+        assert!(a_slot < self.num_slots, "a slot out of range");
+        assert!(b_slot < self.num_slots, "b slot out of range");
+        assert!(c_slot < self.num_slots, "c slot out of range");
+
+        let len = self.vector_len;
+        let dest_start = dest_slot * len;
+        let a_start = a_slot * len;
+        let b_start = b_slot * len;
+        let c_start = c_slot * len;
+
+        // SAFETY: disjoint symbol ranges within one `Vec<u8>`.
+        unsafe {
+            let ptr = self.data.as_mut_ptr();
+            let dest_slice = std::slice::from_raw_parts_mut(ptr.add(dest_start), len);
+            let a_slice = std::slice::from_raw_parts(ptr.add(a_start), len);
+            let b_slice = std::slice::from_raw_parts(ptr.add(b_start), len);
+            let c_slice = std::slice::from_raw_parts(ptr.add(c_start), len);
+            (dest_slice, a_slice, b_slice, c_slice)
         }
     }
 

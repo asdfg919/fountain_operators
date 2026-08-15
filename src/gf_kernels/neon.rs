@@ -54,6 +54,57 @@ mod arm {
         }
     }
 
+    //2和3个连续xor操作，用于优化
+    #[target_feature(enable = "neon")]
+    pub unsafe fn xor_2_neon(dst: &mut [u8], a: &[u8], b: &[u8]) {
+        #[cfg(target_arch = "aarch64")]
+        use std::arch::aarch64::*;
+        #[cfg(target_arch = "arm")]
+        use std::arch::arm::*;
+
+        debug_assert_eq!(dst.len(), a.len());
+        debug_assert_eq!(dst.len(), b.len());
+        let len = dst.len();
+        let mut i = 0;
+        while i + CHUNK <= len {
+            let d = vld1q_u8(dst.as_ptr().add(i));
+            let x = vld1q_u8(a.as_ptr().add(i));
+            let y = vld1q_u8(b.as_ptr().add(i));
+            vst1q_u8(dst.as_mut_ptr().add(i), veorq_u8(veorq_u8(d, x), y));
+            i += CHUNK;
+        }
+        while i < len {
+            *dst.get_unchecked_mut(i) ^= *a.get_unchecked(i) ^ *b.get_unchecked(i);
+            i += 1;
+        }
+    }
+
+    #[target_feature(enable = "neon")]
+    pub unsafe fn xor_3_neon(dst: &mut [u8], a: &[u8], b: &[u8], c: &[u8]) {
+        #[cfg(target_arch = "aarch64")]
+        use std::arch::aarch64::*;
+        #[cfg(target_arch = "arm")]
+        use std::arch::arm::*;
+
+        debug_assert_eq!(dst.len(), a.len());
+        debug_assert_eq!(dst.len(), b.len());
+        debug_assert_eq!(dst.len(), c.len());
+        let len = dst.len();
+        let mut i = 0;
+        while i + CHUNK <= len {
+            let d = vld1q_u8(dst.as_ptr().add(i));
+            let w0 = vld1q_u8(a.as_ptr().add(i));
+            let w1 = vld1q_u8(b.as_ptr().add(i));
+            let w2 = vld1q_u8(c.as_ptr().add(i));
+            vst1q_u8(dst.as_mut_ptr().add(i), veorq_u8(veorq_u8(veorq_u8(d, w0), w1), w2));
+            i += CHUNK;
+        }
+        while i < len {
+            *dst.get_unchecked_mut(i) ^= *a.get_unchecked(i) ^ *b.get_unchecked(i) ^ *c.get_unchecked(i);
+            i += 1;
+        }
+    }
+
     #[target_feature(enable = "neon")]
     pub unsafe fn mul_scalar_neon(
         dst: &mut [u8],
@@ -149,6 +200,38 @@ impl GfBlockKernel for NeonKernel {
         portable::PORTABLE_KERNEL.xor_inplace(dst, src);
     }
 
+    //2和3个连续xor操作，用于优化
+    fn xor_2_inplace(&self, dst: &mut [u8], a: &[u8], b: &[u8]) {
+        assert_eq!(dst.len(), a.len());
+        assert_eq!(dst.len(), b.len());
+        #[cfg(any(target_arch = "aarch64", target_arch = "arm"))]
+        {
+            if dst.len() >= CHUNK {
+                unsafe {
+                    arm::xor_2_neon(dst, a, b);
+                }
+                return;
+            }
+        }
+        portable::PORTABLE_KERNEL.xor_2_inplace(dst, a, b);
+    }
+
+    fn xor_3_inplace(&self, dst: &mut [u8], a: &[u8], b: &[u8], c: &[u8]) {
+        assert_eq!(dst.len(), a.len());
+        assert_eq!(dst.len(), b.len());
+        assert_eq!(dst.len(), c.len());
+        #[cfg(any(target_arch = "aarch64", target_arch = "arm"))]
+        {
+            if dst.len() >= CHUNK {
+                unsafe {
+                    arm::xor_3_neon(dst, a, b, c);
+                }
+                return;
+            }
+        }
+        portable::PORTABLE_KERNEL.xor_3_inplace(dst, a, b, c);
+    }
+
     fn mul_add_inplace(&self, gf: &GF256, dst: &mut [u8], src: &[u8], scalar: u8) {
         assert_eq!(dst.len(), src.len());
         match scalar {
@@ -165,7 +248,8 @@ impl GfBlockKernel for NeonKernel {
                         return;
                     }
                 }
-                GfBlockKernel::mul_add_inplace(&portable::PORTABLE_KERNEL, gf, dst, src, scalar);
+                // GfBlockKernel::mul_add_inplace(&portable::PORTABLE_KERNEL, gf, dst, src, scalar);
+                portable::PORTABLE_KERNEL.mul_add_inplace(gf, dst, src, scalar);
             }
         }
     }
@@ -185,7 +269,8 @@ impl GfBlockKernel for NeonKernel {
                         return;
                     }
                 }
-                GfBlockKernel::mul_scalar_inplace(&portable::PORTABLE_KERNEL, gf, dst, scalar);
+                // GfBlockKernel::mul_scalar_inplace(&portable::PORTABLE_KERNEL, gf, dst, scalar);
+                portable::PORTABLE_KERNEL.mul_scalar_inplace(gf, dst, scalar);
             }
         }
     }
@@ -209,6 +294,8 @@ mod tests {
         for len in [1usize, 3, 15, 16, 64, 1024] {
             let mut a = vec![0u8; len];
             let b = vec![7u8; len];
+            let c = vec![0xFFu8; len];
+            let d = vec![0xAAu8; len];
             let mut rng = 1u64;
             for x in a.iter_mut() {
                 rng = rng.wrapping_mul(6364136223846793005).wrapping_add(1);
@@ -239,6 +326,18 @@ mod tests {
             portable.mul_alpha_inplace(&gf, &mut p);
             neon.mul_alpha_inplace(&gf, &mut n);
             assert_eq!(p, n, "mul_alpha len={len}");
+
+            p = a.clone();
+            n = a.clone();
+            portable.xor_2_inplace(&mut p, &b, &c);
+            neon.xor_2_inplace(&mut n, &b, &c);
+            assert_eq!(p, n, "xor_2 len={len}");
+
+            p = a.clone();
+            n = a.clone();
+            portable.xor_3_inplace(&mut p, &b, &c, &d);
+            neon.xor_3_inplace(&mut n, &b, &c, &d);
+            assert_eq!(p, n, "xor_3 len={len}");
         }
     }
 }

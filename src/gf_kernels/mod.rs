@@ -49,6 +49,17 @@ pub trait GfBlockKernel: Send + Sync {
 
     /// `dst[i] = alpha * dst[i]` (primitive element of `gf`).
     fn mul_alpha_inplace(&self, gf: &GF256, dst: &mut [u8]);
+
+    fn xor_2_inplace(&self, dst: &mut [u8], a: &[u8], b: &[u8]) {
+        self.xor_inplace(dst, a);
+        self.xor_inplace(dst, b);
+    }
+
+    fn xor_3_inplace(&self, dst: &mut [u8], a: &[u8], b: &[u8], c: &[u8]) {
+        self.xor_inplace(dst, a);
+        self.xor_inplace(dst, b);
+        self.xor_inplace(dst, c);
+    }
 }
 
 /// Portable-only kernel (phases 1–2). Never selects SIMD silently.

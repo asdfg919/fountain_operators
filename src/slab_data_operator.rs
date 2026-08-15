@@ -112,17 +112,22 @@ impl SlabDataOperator {
                 let s0 = list_id[0];
                 let s1 = list_id[1];
                 if s0 == s1 {
-                    if let Some(src_slot) = self.storage.slot_for_id_opt(s0) {
-                        if src_slot != target_slot {
-                            let (dst, src) = self.storage.get_pair_mut(target_slot, src_slot);
-                            self.kernel.xor_inplace(dst, src);
-                        }
-                    }
+                    // if let Some(src_slot) = self.storage.slot_for_id_opt(s0) {
+                    //     if src_slot != target_slot {
+                    //         let (dst, src) = self.storage.get_pair_mut(target_slot, src_slot);
+                    //         self.kernel.xor_inplace(dst, src);
+                    //     }
+                    // }
+                    //正常来说同id->同slot->会互相抵消，所以不需要做任何操作
                     return;
                 }
                 let s0_slot = self.storage.slot_for_id_opt(s0);
                 let s1_slot = self.storage.slot_for_id_opt(s1);
                 if let (Some(s0_slot), Some(s1_slot)) = (s0_slot, s1_slot) {
+                    if s0_slot == s1_slot {
+                        return;
+                    }
+                    //如果s0_slot==s1_slot，那么同id->同slot->会互相抵消，所以不需要做任何操作
                     if s0_slot == target_slot {
                         let (dst, src) = self.storage.get_pair_mut(target_slot, s1_slot);
                         self.kernel.xor_inplace(dst, src);
@@ -130,7 +135,9 @@ impl SlabDataOperator {
                         let (dst, src) = self.storage.get_pair_mut(target_slot, s0_slot);
                         self.kernel.xor_inplace(dst, src);
                     } else {
-                        self.storage.xor_two_slots(target_slot, s0_slot, s1_slot);
+                        // self.storage.xor_two_slots(target_slot, s0_slot, s1_slot);
+                        let (dst, src0, src1) = self.storage.get_triple_mut(target_slot, s0_slot, s1_slot);
+                        self.kernel.xor_2_inplace(dst, src0, src1);
                     }
                 }
             }
@@ -138,13 +145,40 @@ impl SlabDataOperator {
                 let s0 = list_id[0];
                 let s1 = list_id[1];
                 let s2 = list_id[2];
+                //这里可能得加一段s0,s1,s2是否不相等的判断，但由于逻辑太复杂并且与下文重复也可以不加
                 if let (Some(s0_slot), Some(s1_slot), Some(s2_slot)) = (
                     self.storage.slot_for_id_opt(s0),
                     self.storage.slot_for_id_opt(s1),
                     self.storage.slot_for_id_opt(s2),
                 ) {
-                    self.storage
-                        .xor_three_slots(target_slot, s0_slot, s1_slot, s2_slot);
+                    //这里得加一段三个slots是否不相等的判断
+                    let slots = [target_slot, s0_slot, s1_slot, s2_slot];
+                    if slots
+                        .iter()
+                        .any(|&s| slots.iter().filter(|&&t| t == s).count() > 1)
+                    {
+                        // Overlap or duplicate: fall back to sequential XOR.
+                        if target_slot != s0_slot {
+                            let (dst, src) = self.storage.get_pair_mut(target_slot, s0_slot);
+                            self.kernel.xor_inplace(dst, src);
+                        }
+                        if target_slot != s1_slot {
+                            let (dst, src) = self.storage.get_pair_mut(target_slot, s1_slot);
+                            self.kernel.xor_inplace(dst, src);
+                        }
+                        if target_slot != s2_slot {
+                            let (dst, src) = self.storage.get_pair_mut(target_slot, s2_slot);
+                            self.kernel.xor_inplace(dst, src);
+                        }
+                        return;
+                    }
+
+                    // self.storage
+                    //     .xor_three_slots(target_slot, s0_slot, s1_slot, s2_slot);
+                    let (dst, src0, src1, src2) =
+                        self.storage
+                            .get_quad_mut(target_slot, s0_slot, s1_slot, s2_slot);
+                    self.kernel.xor_3_inplace(dst, src0, src1, src2);
                 }
             }
             _ => {

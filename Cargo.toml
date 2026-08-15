@@ -39,8 +39,37 @@ cpufeatures = { version = "0.2", optional = true }
 [dev-dependencies]
 fountain_utility = "2.0.0"
 fountain_scheme = "2.0.0"
+criterion = "0.5"                      # 测速工具
 
 [lints.clippy]
 collapsible_if = "allow"
 too_many_arguments = "allow"
 useless_vec = "allow"
+
+# bench和example
+
+[[bench]]
+name = "kernel_micro"
+harness = false
+required-features = ["simd"]
+
+[[bench]]
+name = "operator_replay"
+harness = false
+required-features = ["simd"]
+
+[[bench]]
+name = "e2e_encode_decode"
+harness = false
+required-features = ["simd"]
+
+[[bench]]
+name = "operator_xor_dense"
+harness = false
+required-features = ["simd"]
+
+[[example]]
+name = "capture_traces"
+
+[[example]]
+name = "operators_benchmark"
