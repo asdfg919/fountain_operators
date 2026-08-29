@@ -42,13 +42,16 @@ pub trait GfBlockKernel: Send + Sync {
     fn xor_inplace(&self, dst: &mut [u8], src: &[u8]);
 
     /// `dst[i] ^= scalar * src[i]`.
-    fn mul_add_inplace(&self, gf: &GF256, dst: &mut [u8], src: &[u8], scalar: u8);
+    fn mul_add_inplace(&self, gf: &GF256, dst: &mut [u8], src: &[u8], scalar: u8, 
+        shuffle_tables: Option<(&[u8; 32], &[u8; 32])>);
 
     /// `dst[i] = scalar * dst[i]`.
-    fn mul_scalar_inplace(&self, gf: &GF256, dst: &mut [u8], scalar: u8);
+    fn mul_scalar_inplace(&self, gf: &GF256, dst: &mut [u8], scalar: u8, 
+        shuffle_tables: Option<(&[u8; 32], &[u8; 32])>);
 
     /// `dst[i] = alpha * dst[i]` (primitive element of `gf`).
-    fn mul_alpha_inplace(&self, gf: &GF256, dst: &mut [u8]);
+    fn mul_alpha_inplace(&self, gf: &GF256, dst: &mut [u8], 
+        shuffle_tables: Option<(&[u8; 32], &[u8; 32])>);
 
     fn xor_2_inplace(&self, dst: &mut [u8], a: &[u8], b: &[u8]) {
         self.xor_inplace(dst, a);
@@ -60,6 +63,8 @@ pub trait GfBlockKernel: Send + Sync {
         self.xor_inplace(dst, b);
         self.xor_inplace(dst, c);
     }
+
+    fn kernel_kind(&self) -> KernelKind;
 }
 
 /// Portable-only kernel (phases 1–2). Never selects SIMD silently.
@@ -147,7 +152,7 @@ mod tests {
         for x in &mut expect {
             *x = gf.mul_lookup(*x, scalar);
         }
-        kernel.mul_scalar_inplace(&gf, &mut c, scalar);
+        kernel.mul_scalar_inplace(&gf, &mut c, scalar, None);
         assert_eq!(c, expect);
 
         let mut d = vec![10u8, 20, 30, 40];
@@ -156,7 +161,7 @@ mod tests {
         for i in 0..expect.len() {
             expect[i] ^= gf.mul_lookup(scalar, e[i]);
         }
-        kernel.mul_add_inplace(&gf, &mut d, &e, scalar);
+        kernel.mul_add_inplace(&gf, &mut d, &e, scalar, None);
         assert_eq!(d, expect);
 
         let mut f = vec![1u8, 128, 255, 0];
@@ -164,7 +169,7 @@ mod tests {
         for x in &mut expect {
             *x = gf.mul_alpha(*x);
         }
-        kernel.mul_alpha_inplace(&gf, &mut f);
+        kernel.mul_alpha_inplace(&gf, &mut f, None);
         assert_eq!(f, expect);
     }
 
@@ -182,8 +187,8 @@ mod tests {
         assert_eq!(via_selected, via_portable);
 
         let scalar = 0x9Du8;
-        selected.mul_scalar_inplace(&gf, &mut via_selected, scalar);
-        portable.mul_scalar_inplace(&gf, &mut via_portable, scalar);
+        selected.mul_scalar_inplace(&gf, &mut via_selected, scalar, None);
+        portable.mul_scalar_inplace(&gf, &mut via_portable, scalar, None);
         assert_eq!(via_selected, via_portable);
 
         #[cfg(all(feature = "simd", any(target_arch = "x86", target_arch = "x86_64")))]

@@ -2,6 +2,24 @@
 
 All notable changes to the [`fountain_operators`](https://github.com/shhyang/fountain_operators) library are documented here.
 
+## [Unreleased]
+
+### Added
+
+- Fused portable/AVX2/NEON `xor_2_inplace` and `xor_3_inplace` kernels with slab dispatch (`247877b`).
+- Cached GF(256) shuffle tables, dedicated SIMD alpha multiplication, and 8-byte XOR tail handling.
+- Combined SIMD optimization benchmark, 256-byte GF(256) operator replay, and stronger trace/boundary comparisons.
+
+### Changed
+
+- GF kernels now identify their backend and accept optional precomputed multiplication tables.
+- Benchmark and test documentation now uses the actual Cargo targets and features.
+
+### Validation
+
+- Portable and AVX2 paths pass release tests on the current x86 host; NEON still requires real ARM validation.
+- Focused measurements show a clear dedicated-alpha gain; cached tables mainly help short vectors. Whole-scheme gain remains workload-dependent.
+
 ## [1.1.0] - 2026-07-17
 
 ### Changed

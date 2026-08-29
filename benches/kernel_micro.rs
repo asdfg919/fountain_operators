@@ -61,7 +61,13 @@ fn bench_kernel_mul_add(c: &mut Criterion) {
         group.bench_with_input(BenchmarkId::new(name, len), &src, |b, src| {
             b.iter(|| {
                 dst.copy_from_slice(&vec![1u8; len]);
-                kernel.mul_add_inplace(black_box(&gf), black_box(&mut dst), black_box(src), scalar);
+                kernel.mul_add_inplace(
+                    black_box(&gf),
+                    black_box(&mut dst),
+                    black_box(src),
+                    scalar,
+                    None,
+                );
             });
         });
     }

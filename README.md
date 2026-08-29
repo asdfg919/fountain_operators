@@ -12,11 +12,15 @@ High-performance [`DataOperator`](https://docs.rs/fountain_engine/latest/fountai
 | 2 | `SlabStorage`, `SlabDataOperator` | **Done** |
 | 2b | Scheme roundtrip + delayed replay tests | **Done** |
 | 3a | `SimdDataOperator`, AVX2 `gf_kernels` (`simd` feature) | **Done** |
-| 3b | NEON `gf_kernels` on aarch64/arm (`simd` feature) | **Done** |
+| 3b | NEON `gf_kernels` on aarch64/arm (`simd` feature) | **Implemented; ARM validation pending** |
 | 4 | Traces, Criterion benches, JSONL report | **Done** |
 | 5 | Agent skill, doc polish | **Done** |
 
 See the [GitHub repository](https://github.com/shhyang/fountain_operators) for development notes and local benches.
+
+Current SIMD work includes fused `xor_2_inplace` / `xor_3_inplace`, 8-byte XOR tails,
+cached GF(256) shuffle tables, and dedicated AVX2/NEON `mul_alpha_inplace`. AVX2 has
+direct correctness and performance coverage; NEON still needs real ARM compilation and execution.
 
 ## Dependency
 
@@ -47,8 +51,8 @@ kernel.xor_inplace(&mut dst, &[4, 5, 6]);
 ## Testing
 
 ```bash
-cargo test -p fountain_operators
-cargo test -p fountain_operators --features simd
+cargo test --offline --release
+cargo test --offline --features simd --release
 ```
 
 Differential tests compare `SlabDataOperator` / `SimdDataOperator` against `VecDataOperater` on the same random operation stream (GF2 and GF256).
@@ -56,28 +60,70 @@ Differential tests compare `SlabDataOperator` / `SimdDataOperator` against `VecD
 ## Benchmarks (phase 4)
 
 ```bash
-# Regenerate committed traces (optional: --features raptor_q)
-cargo run -p fountain_operators --example capture_traces --release
+# Regenerate committed traces
+cargo run --offline --example capture_traces --release
 
-# Criterion (Layer 1–2)
-cargo bench -p fountain_operators --features bench
+# Kernel and dense-XOR microbenchmarks
+cargo bench --offline --features simd --bench kernel_micro
+cargo bench --offline --features simd --bench operator_xor_dense -- Slab
+cargo bench --offline --features simd --bench operator_xor_dense -- Simd
+
+# GF(256) shuffle-table cache and dedicated-alpha measurements
+cargo bench --offline --features simd --bench simd_optimizations
+
+# GF(256), 256-byte whole-operator replay; run Slab and SIMD separately
+cargo bench --offline --features simd --bench operator_replay -- "Slab/hdpc_gf256_t256"
+cargo bench --offline --features simd --bench operator_replay -- "Simd/hdpc_gf256_t256"
+
+# Scheme-level encode/decode benchmark
+cargo bench --offline --features simd --bench e2e_encode_decode
 
 # JSONL report (Layer 2: replay_wall_ms + e2e_wall_ms)
-cargo run -p fountain_operators --example operators_benchmark --release
+cargo run --offline --features simd --example operators_benchmark --release
 
 # Full local workflow
-./fountain_operators/scripts/compare_operators.sh
+bash ./scripts/compare_operators.sh
 ```
 
 Traces live in `bench_data/traces/`. Layer 1 replays **encoder** ops (precoding + encoding) from the delayed `Encoder::new` log.
+
+### Shuffle-table cache benchmark snapshot (2026-08-28)
+
+Command:
+
+```bash
+cargo bench --offline --features simd --bench simd_optimizations
+```
+
+Environment: Windows, AVX2 selected, `Intel64 Family 6 Model 183 Stepping 1`, 28 logical processors,
+`rustc 1.96.0`; working tree based on commit `247877b`. The benchmark pins its thread to Windows
+CPU-affinity mask `0x4`, reuses the same destination allocation for both paths, and collects 50 paired
+ABBA/BAAB samples with each timed block running for at least 5 ms.
+
+| Operation | Bytes | Iterations/block | Uncached ns | Cached ns | Saved ns | Gain | Gain IQR |
+|-----------|------:|-----------------:|------------:|----------:|---------:|-----:|---------:|
+| `mul_add` | 32 | 524288 | 12.103 | 11.083 | 1.020 | 8.43% | 2.53% |
+| `mul_add` | 256 | 262144 | 16.944 | 16.565 | 0.379 | 2.24% | 2.35% |
+| `mul_add` | 4096 | 65536 | 104.473 | 103.710 | 0.764 | 0.73% | 1.99% |
+| `mul_add` | 16384 | 16384 | 383.905 | 386.230 | -2.325 | -0.61% | 4.38% |
+| `mul_scalar` | 32 | 1048576 | 7.962 | 7.135 | 0.827 | 10.39% | 2.89% |
+| `mul_scalar` | 256 | 524288 | 11.642 | 11.705 | -0.062 | -0.54% | 2.63% |
+| `mul_scalar` | 4096 | 65536 | 84.072 | 82.221 | 1.852 | 2.20% | 5.68% |
+| `mul_scalar` | 16384 | 16384 | 316.386 | 317.250 | -0.864 | -0.27% | 3.68% |
+
+Positive gain means the precomputed table was faster. Gain smaller than its IQR should be treated as
+measurement noise rather than a confirmed speedup. On this machine the cache has a clear benefit for
+32-byte operations; its percentage impact becomes small as the vector length grows.
+
+The same benchmark also checks the dedicated AVX2 alpha path against
+`mul_scalar_inplace(gf.primitive_element())`; this is a focused kernel comparison, not a
+claim about whole-scheme speed.
 
 ## Features
 
 - *(default)* — portable `gf_kernels`, `SlabDataOperator`, tooling helpers; **no SIMD**
 - `simd` — `select_kernel()`: **AVX2** on x86_64 (Haswell+), **NEON** on aarch64/arm; enables `SimdDataOperator`
-- `bench` — Criterion targets `operator_replay`, `e2e_encode_decode`, `kernel_micro`
-- `compare-refs` — optional throughput vs `ref/raptorq` in `kernel_micro` (requires `ref/raptorq` checkout)
-- `raptor_q` — `capture_traces` example also writes a RaptorQ trace
+- Benchmarks are selected with `--bench`; no separate benchmark feature is required.
 
 ### SIMD platform support (`--features simd`)
 

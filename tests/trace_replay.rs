@@ -40,8 +40,8 @@ fn replay_encoder(op: &mut dyn fountain_engine::traits::DataOperator, trace: &Ca
     }
 }
 
-fn encoder_data_ids(trace: &CapturedTrace) -> Vec<usize> {
-    let mut ids = std::collections::BTreeSet::new();
+fn encoder_live_ids(trace: &CapturedTrace) -> Vec<usize> {
+    let mut ids: std::collections::BTreeSet<_> = (0..trace.k).collect();
     for op in trace.encoder_operations().iter() {
         match op {
             fountain_engine::types::Operation::EnsureZero { list_id } => {
@@ -51,54 +51,26 @@ fn encoder_data_ids(trace: &CapturedTrace) -> Vec<usize> {
                 ids.insert(*id);
             }
             fountain_engine::types::Operation::MultiplyAlpha { id }
-            | fountain_engine::types::Operation::MultiplyScalar { id, .. }
-            | fountain_engine::types::Operation::Remove { id } => {
-                ids.insert(*id);
+            | fountain_engine::types::Operation::MultiplyScalar { id, .. } => {
+                debug_assert!(ids.contains(id));
             }
-            fountain_engine::types::Operation::AddOneToVector { src_id, target_id } => {
-                ids.insert(*src_id);
+            fountain_engine::types::Operation::MoveTo { src_id, target_id } => {
+                ids.remove(src_id);
                 ids.insert(*target_id);
             }
-            fountain_engine::types::Operation::AddTwoToVector { s0, s1, target_id } => {
-                ids.insert(*s0);
-                ids.insert(*s1);
+            fountain_engine::types::Operation::CopyTo { target_id, .. } => {
                 ids.insert(*target_id);
             }
-            fountain_engine::types::Operation::AddThreeToVector {
-                s0,
-                s1,
-                s2,
-                target_id,
-            } => {
-                ids.insert(*s0);
-                ids.insert(*s1);
-                ids.insert(*s2);
-                ids.insert(*target_id);
+            fountain_engine::types::Operation::Remove { id } => {
+                ids.remove(id);
             }
-            fountain_engine::types::Operation::AddToVector { list_id, target_id } => {
-                ids.extend(list_id);
-                ids.insert(*target_id);
-            }
-            fountain_engine::types::Operation::BroadcastAdd { src_id, target_ids } => {
-                ids.insert(*src_id);
-                ids.extend(target_ids);
-            }
-            fountain_engine::types::Operation::MulAdd {
-                src_id,
-                target_id,
-                ..
-            } => {
-                ids.insert(*src_id);
-                ids.insert(*target_id);
-            }
-            fountain_engine::types::Operation::MoveTo { src_id, target_id }
-            | fountain_engine::types::Operation::CopyTo { src_id, target_id } => {
-                ids.insert(*src_id);
-                ids.insert(*target_id);
-            }
-            fountain_engine::types::Operation::InfoCodedVector { data_id, .. } => {
-                ids.insert(*data_id);
-            }
+            fountain_engine::types::Operation::AddOneToVector { .. }
+            | fountain_engine::types::Operation::AddTwoToVector { .. }
+            | fountain_engine::types::Operation::AddThreeToVector { .. }
+            | fountain_engine::types::Operation::AddToVector { .. }
+            | fountain_engine::types::Operation::BroadcastAdd { .. }
+            | fountain_engine::types::Operation::MulAdd { .. }
+            | fountain_engine::types::Operation::InfoCodedVector { .. } => {}
         }
     }
     ids.into_iter().collect()
@@ -111,6 +83,7 @@ fn replay_hdpc_encoder_trace_on_vec_and_slab() {
     let mut slab_op = make_slab_operator(trace.symbol_size);
     replay_encoder(vec_op.as_mut(), &trace);
     replay_encoder(slab_op.as_mut(), &trace);
+    assert_operator_bytes_match(&trace, vec_op.as_ref(), slab_op.as_ref());
 }
 
 #[test]
@@ -120,6 +93,7 @@ fn replay_binary_hdpc_encoder_trace_on_vec_and_slab() {
     let mut slab_op = make_slab_operator(trace.symbol_size);
     replay_encoder(vec_op.as_mut(), &trace);
     replay_encoder(slab_op.as_mut(), &trace);
+    assert_operator_bytes_match(&trace, vec_op.as_ref(), slab_op.as_ref());
 }
 
 fn assert_operator_bytes_match(
@@ -127,7 +101,7 @@ fn assert_operator_bytes_match(
     a: &dyn fountain_engine::traits::DataOperator,
     b: &dyn fountain_engine::traits::DataOperator,
 ) {
-    for id in encoder_data_ids(trace) {
+    for id in encoder_live_ids(trace) {
         assert_eq!(a.get_vector(id), b.get_vector(id), "data_id {id}");
     }
 }
@@ -136,6 +110,21 @@ fn assert_operator_bytes_match(
 #[test]
 fn replay_random_lt_encoder_trace_simd_matches_slab() {
     let trace = CapturedTrace::load_json(trace_path("random_lt_k15_t64")).expect("load trace");
+    let mut slab_op = make_slab_operator(trace.symbol_size);
+    let mut simd_op = make_simd_operator(trace.symbol_size);
+    replay_encoder(slab_op.as_mut(), &trace);
+    replay_encoder(simd_op.as_mut(), &trace);
+    assert_operator_bytes_match(&trace, slab_op.as_ref(), simd_op.as_ref());
+}
+
+#[cfg(feature = "simd")]
+#[test]
+fn replay_hdpc_encoder_trace_simd_matches_slab_at_simd_size() {
+    let mut trace =
+        CapturedTrace::load_json(trace_path("hdpc_gf256_k14_t1")).expect("load trace");
+    // The recorded operation sequence is independent of symbol byte length.
+    // Use a SIMD-sized symbol so this test reaches the GF(256) vector kernels.
+    trace.symbol_size = 256;
     let mut slab_op = make_slab_operator(trace.symbol_size);
     let mut simd_op = make_simd_operator(trace.symbol_size);
     replay_encoder(slab_op.as_mut(), &trace);

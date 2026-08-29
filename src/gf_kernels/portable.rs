@@ -1,7 +1,7 @@
 // Copyright (c) 2025 Shenghao Yang. All rights reserved.
 // Licensed under the MIT License. See LICENSE-MIT for details.
 
-use super::GfBlockKernel;
+use super::{GfBlockKernel, KernelKind};
 use fountain_engine::algebra::finite_field::GF256;
 
 /// Scalar portable implementation using [`GF256`] lookup tables from `fountain_engine`.
@@ -13,12 +13,27 @@ pub static PORTABLE_KERNEL: PortableKernel = PortableKernel;
 impl GfBlockKernel for PortableKernel {
     fn xor_inplace(&self, dst: &mut [u8], src: &[u8]) {
         assert_eq!(dst.len(), src.len());
-        for (d, s) in dst.iter_mut().zip(src) {
-            *d ^= s;
+        // for (d, s) in dst.iter_mut().zip(src) {
+        //     *d ^= s;
+        // }
+        let len = dst.len();
+        let mut i = 0;
+
+        while i + 8 <= len {
+            let d = u64::from_ne_bytes(dst[i..i + 8].try_into().unwrap());
+            let s = u64::from_ne_bytes(src[i..i + 8].try_into().unwrap());
+            dst[i..i + 8].copy_from_slice(&(d ^ s).to_ne_bytes());
+            i += 8;
+        }
+
+        while i < len {
+            dst[i] ^= src[i];
+            i += 1;
         }
     }
 
-    fn mul_add_inplace(&self, gf: &GF256, dst: &mut [u8], src: &[u8], scalar: u8) {
+    fn mul_add_inplace(&self, gf: &GF256, dst: &mut [u8], src: &[u8], scalar: u8, 
+        _shuffle_tables: Option<(&[u8; 32], &[u8; 32])>) {
         assert_eq!(dst.len(), src.len());
         match scalar {
             0 => {}
@@ -31,7 +46,8 @@ impl GfBlockKernel for PortableKernel {
         }
     }
 
-    fn mul_scalar_inplace(&self, gf: &GF256, dst: &mut [u8], scalar: u8) {
+    fn mul_scalar_inplace(&self, gf: &GF256, dst: &mut [u8], scalar: u8, 
+        _shuffle_tables: Option<(&[u8; 32], &[u8; 32])>) {
         match scalar {
             0 => {
                 dst.fill(0);
@@ -45,7 +61,8 @@ impl GfBlockKernel for PortableKernel {
         }
     }
 
-    fn mul_alpha_inplace(&self, gf: &GF256, dst: &mut [u8]) {
+    fn mul_alpha_inplace(&self, gf: &GF256, dst: &mut [u8], 
+        _shuffle_tables: Option<(&[u8; 32], &[u8; 32])>) {
         for b in dst.iter_mut() {
             *b = gf.mul_alpha(*b);
         }
@@ -114,5 +131,9 @@ impl GfBlockKernel for PortableKernel {
                 i += 1;
             }
         // }
+    }
+
+    fn kernel_kind(&self) -> KernelKind {
+        KernelKind::Portable
     }
 }
